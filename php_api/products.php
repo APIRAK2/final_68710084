@@ -1,5 +1,5 @@
 <?php
-include 'condb.php';
+include 'final_db.php';
 
 try {
     $stmt = $conn->query("SELECT * FROM products");

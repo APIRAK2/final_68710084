@@ -6,7 +6,7 @@ header("Content-Type: application/json; charset=UTF-8");
 ini_set('display_errors', 0);
 error_reporting(E_ALL);
 
-include 'condb.php';
+include 'final_db.php';
 
 // ตั้งค่า PDO
 $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);

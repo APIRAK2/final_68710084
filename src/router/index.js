@@ -8,6 +8,11 @@ const routes = [
     component: HomeView
   },
   {
+    path: '/products',
+    name: 'products',
+    component: () => import('../views/Products.vue')
+  },
+  {
     path: '/about',
     name: 'about',
     

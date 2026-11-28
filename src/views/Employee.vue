@@ -15,6 +15,8 @@
           <th>รหัสลูกค้า</th>     <!-- customer_id -->
           <th>ชื่อ</th>            <!-- firstName -->
           <th>นามสกุล</th>        <!-- lastName -->
+          <th>รูป</th>
+          <th>ที่อยู่</th>
           <th>เบอร์โทร</th>       <!-- phone -->
           <th>ชื่อผู้ใช้</th>      <!-- username -->
         </tr>
@@ -27,6 +29,11 @@
           <td>{{ item.emp_id }}</td> <!-- รหัสลูกค้า -->
           <td>{{ item.firstName }}</td>   <!-- ชื่อ -->
           <td>{{ item.lastName }}</td>    <!-- นามสกุล -->
+          <td>
+            <img v-if="item.image" :src="`http://localhost/project-68710084-2/php_api/uploads/${encodeURIComponent(item.image)}`" :alt="item.firstName" class="employee-thumbnail" @error="$event.target.style.display = 'none'">
+            <span v-else>-</span>
+          </td>
+          <td>{{ item.address || '-' }}</td>
           <td>{{ item.phone }}</td>       <!-- เบอร์โทร -->
           <td>{{ item.username }}</td>    <!-- ชื่อผู้ใช้ -->
         </tr>
@@ -103,6 +110,6 @@ export default {
   }
 };
 </script>
-<style lang="">
-    
+<style scoped>
+.employee-thumbnail { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
 </style>

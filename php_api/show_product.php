@@ -1,7 +1,7 @@
 <?php
 
   // เชื่อมต่อฐานข้อมูล
-include 'condb.php';
+include 'final_db.php';
 
 try {
  //ตรวจสอบคำขอที่ได้รับจาก Client  ตามประเภทของคำ ว่าเป็น GET หรือ POST

@@ -1,6 +1,42 @@
 <?php
 
-include 'condb.php';
+include 'final_db.php';
+
+function uploadProductImage() {
+    if (!isset($_FILES['image']) || $_FILES['image']['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+
+    if ($_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+        http_response_code(400);
+        echo json_encode(["error" => "อัปโหลดรูปภาพไม่สำเร็จ"]);
+        exit;
+    }
+
+    $extension = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+    $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'];
+    if (!in_array($extension, $allowedExtensions, true)) {
+        http_response_code(400);
+        echo json_encode(["error" => "รองรับรูปภาพ JPG, PNG, GIF, WEBP และ AVIF เท่านั้น"]);
+        exit;
+    }
+
+    $targetDir = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR;
+    if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
+        http_response_code(500);
+        echo json_encode(["error" => "ไม่สามารถสร้างโฟลเดอร์เก็บรูปภาพได้"]);
+        exit;
+    }
+
+    $filename = time() . '_' . bin2hex(random_bytes(6)) . '.' . $extension;
+    if (!move_uploaded_file($_FILES['image']['tmp_name'], $targetDir . $filename)) {
+        http_response_code(500);
+        echo json_encode(["error" => "บันทึกรูปภาพไม่สำเร็จ ตรวจสอบสิทธิ์เขียนโฟลเดอร์ uploads"]);
+        exit;
+    }
+
+    return $filename;
+}
 
 $action = $_POST['action'] ?? null;
 
@@ -14,17 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action) {
             $price = $_POST['price'];
             $stock = $_POST['stock'];
 
-            // อัพโหลดไฟล์รูป
-            $filename = null;
-            if (isset($_FILES['image']) && $_FILES['image']['error'] === 0) {
-                $targetDir = "uploads/";
-                if (!is_dir($targetDir)) {
-                    mkdir($targetDir, 0777, true);
-                }
-                $filename = time() . '_' . basename($_FILES['image']['name']);
-                $targetFile = $targetDir . $filename;
-                move_uploaded_file($_FILES['image']['tmp_name'], $targetFile);
-            }
+            $filename = uploadProductImage();
 
             $sql = "INSERT INTO products (product_name, description, price, stock, image)
                     VALUES (:product_name, :description, :price, :stock, :image)";
@@ -49,12 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action) {
             $price = $_POST['price'];
             $stock = $_POST['stock'];
 
-            // อัพโหลดไฟล์รูป
-            if (isset($_FILES['image']) && $_FILES['image']['error'] === 0) {
-                $targetDir = "uploads/";
-                $filename = time() . '_' . basename($_FILES['image']['name']);
-                $targetFile = $targetDir . $filename;
-                move_uploaded_file($_FILES['image']['tmp_name'], $targetFile);
+            $filename = uploadProductImage();
+            if ($filename !== null) {
                 $imageSQL = ", image = :image";
             } else {
                 $imageSQL = "";

@@ -14,6 +14,8 @@
           <th>ID</th>
           <th>ชื่อ</th>
           <th>นามสกุล</th>
+          <th>รูป</th>
+          <th>ที่อยู่</th>
           <th>เบอร์โทร</th>
           <th>ชื่อผู้ใช้</th>
           <th>แก้ไข/ลบ</th>
@@ -24,6 +26,17 @@
           <td>{{ item.emp_id }}</td>
           <td>{{ item.firstName }}</td>
           <td>{{ item.lastName }}</td>
+          <td>
+            <img
+              v-if="item.image"
+              :src="imageUrl(item.image)"
+              :alt="`${item.firstName} ${item.lastName}`"
+              class="employee-thumbnail"
+              @error="$event.target.style.display = 'none'"
+            />
+            <span v-else>-</span>
+          </td>
+          <td>{{ item.address || '-' }}</td>
           <td>{{ item.phone }}</td>
           <td>{{ item.username }}</td>
           <td>
@@ -59,6 +72,22 @@
               <div class="mb-3">
                 <label class="form-label">นามสกุล</label>
                 <input v-model="editCustomer.lastName" type="text" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">รูป</label>
+                <input type="file" class="form-control" accept="image/*" @change="handleImageChange">
+                <small class="form-text text-muted"></small>
+                <div v-if="imagePreview || (isEditMode && editCustomer.image)" class="mt-2">
+                  <img
+                    :src="imagePreview || imageUrl(editCustomer.image)"
+                    alt="ตัวอย่างรูปพนักงาน"
+                    class="employee-preview"
+                  />
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">ที่อยู่</label>
+                <textarea v-model="editCustomer.address" class="form-control" rows="3" placeholder="กรอกที่อยู่พนักงาน"></textarea>
               </div>
               <div class="mb-3">
                 <label class="form-label">เบอร์โทร</label>
@@ -97,7 +126,11 @@ export default {
     const error = ref(null);
     const editCustomer = ref({});
     const isEditMode = ref(false);
+    const selectedImage = ref(null);
+    const imagePreview = ref("");
     let editModal = null;
+
+    const imageUrl = (filename) => `http://localhost/project-68710084-2/php_api/uploads/${encodeURIComponent(filename)}`;
 
     const fetchCustomers = async () => {
       try {
@@ -128,10 +161,15 @@ export default {
       editCustomer.value = {
         firstName: "",
         lastName: "",
+        address: "",
         phone: "",
         username: "",
         password: ""
       };
+      selectedImage.value = null;
+      imagePreview.value = "";
+      const fileInput = document.querySelector('#editModal input[type="file"]');
+      if (fileInput) fileInput.value = "";
       editModal.show();
     };
 
@@ -139,19 +177,41 @@ export default {
     const openEditModal = (item) => {
       isEditMode.value = true;
       editCustomer.value = { ...item, password: "" };
+      selectedImage.value = null;
+      imagePreview.value = "";
+      const fileInput = document.querySelector('#editModal input[type="file"]');
+      if (fileInput) fileInput.value = "";
       editModal.show();
+    };
+
+    const handleImageChange = (event) => {
+      selectedImage.value = event.target.files?.[0] || null;
+      imagePreview.value = "";
+      if (selectedImage.value) {
+        const reader = new FileReader();
+        reader.onload = () => { imagePreview.value = reader.result; };
+        reader.readAsDataURL(selectedImage.value);
+      }
     };
 
     // ✅ ใช้ฟังก์ชันเดียวสำหรับทั้งเพิ่ม/แก้ไข
     const saveCustomer = async () => {
       const url = "http://localhost/project-68710084-2/php_api/employee_crud.php";
-      const method = isEditMode.value ? "PUT" : "POST";
+      const formData = new FormData();
+      formData.append("action", isEditMode.value ? "update" : "add");
+      if (isEditMode.value) formData.append("emp_id", editCustomer.value.emp_id);
+      formData.append("firstName", editCustomer.value.firstName || "");
+      formData.append("lastName", editCustomer.value.lastName || "");
+      formData.append("address", editCustomer.value.address || "");
+      formData.append("phone", editCustomer.value.phone || "");
+      formData.append("username", editCustomer.value.username || "");
+      if (editCustomer.value.password) formData.append("password", editCustomer.value.password);
+      if (selectedImage.value) formData.append("image", selectedImage.value);
 
       try {
         const response = await fetch(url, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(editCustomer.value)
+          method: "POST",
+          body: formData
         });
 
         const result = await response.json();
@@ -197,9 +257,17 @@ export default {
       isEditMode,
       openAddModal,
       openEditModal,
+      handleImageChange,
+      imageUrl,
+      imagePreview,
       saveCustomer,
       deleteCustomer
     };
   }
 };
 </script>
+
+<style scoped>
+.employee-thumbnail { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.employee-preview { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; }
+</style>

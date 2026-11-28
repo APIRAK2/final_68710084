@@ -1,5 +1,5 @@
 <?php
-include 'condb.php'; // ไฟล์เชื่อมต่อ DB
+include 'final_db.php'; // ไฟล์เชื่อมต่อ DB
 
 
 
@@ -17,7 +17,7 @@ if (!$username || !$password) {
 }
 
 try {
-    $stmt = $conn->prepare("SELECT * FROM employee WHERE username = :username");
+    $stmt = $conn->prepare("SELECT * FROM employees WHERE username = :username");
     $stmt->bindParam(":username", $username);
     $stmt->execute();
 
@@ -25,15 +25,20 @@ try {
 
     if ($user) {
 
-        // ✅ กรณีใช้ password_hash()
-        if (password_verify($password, $user['password'])) {
+        // รองรับทั้งรหัสผ่านที่ hash แล้วและข้อมูลเดิมใน SQL ที่เป็น plain text
+        $storedPassword = (string) $user['password'];
+        $passwordMatches = password_get_info($storedPassword)['algo']
+            ? password_verify($password, $storedPassword)
+            : hash_equals($storedPassword, $password);
+
+        if ($passwordMatches) {
 
             echo json_encode([
                 "success" => true,
                 "message" => "Login สำเร็จ",
                 "user" => [
                     "id" => $user['emp_id'],
-                    "name" => $user['firstName'] . " " . $user['lastName'],
+                    "name" => $user['first_name'] . " " . $user['last_name'],
                     "username" => $user['username']
                 ]
             ]);

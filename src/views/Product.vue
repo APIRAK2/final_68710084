@@ -28,7 +28,7 @@
           <td>
             <img
               v-if="product.image"
-              :src="'http://localhost/project-68710084-2/php_api/api_product.php' + product.image"
+              :src="'http://localhost/project-68710084-2/php_api/uploads/' + product.image"
               width="100"
             />
           </td>

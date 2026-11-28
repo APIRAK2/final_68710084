@@ -2,7 +2,7 @@
 
 header('Content-Type: application/json; charset=utf-8');
 
-include 'condb.php';
+include 'final_db.php';
 
 $data = json_decode(file_get_contents("php://input"), true);
 

@@ -9,6 +9,14 @@
         <input v-model="employee.lastName" class="form-control" placeholder="นามสกุล" required />
       </div>
       <div class="mb-2">
+        <textarea v-model="employee.address" class="form-control" placeholder="ที่อยู่" rows="3"></textarea>
+      </div>
+      <div class="mb-2">
+        <label class="form-label">รูปพนักงาน</label>
+        <input type="file" class="form-control" accept="image/*" @change="handleImageChange" />
+        <img v-if="imagePreview" :src="imagePreview" alt="ตัวอย่างรูปพนักงาน" class="employee-preview mt-2" />
+      </div>
+      <div class="mb-2">
         <input  v-model="employee.phone" class="form-control" placeholder="เบอร์โทร" required />
       </div>
       <div class="mb-2">
@@ -37,27 +45,44 @@ export default {
       employee: {
         firstName: "",
         lastName: "",
+        address: "",
         phone: "",
         username: "",
         password: ""
       },
+      imageFile: null,
+      imagePreview: "",
       message: ""
     };
   },
   methods: {
+    handleImageChange(event) {
+      this.imageFile = event.target.files?.[0] || null;
+      this.imagePreview = "";
+      if (this.imageFile) {
+        const reader = new FileReader();
+        reader.onload = () => { this.imagePreview = reader.result; };
+        reader.readAsDataURL(this.imageFile);
+      }
+    },
     async addData() {
       try {
+        const formData = new FormData();
+        Object.entries(this.employee).forEach(([key, value]) => formData.append(key, value || ""));
+        if (this.imageFile) formData.append("image", this.imageFile);
         const res = await fetch("http://localhost/project-68710084-2/php_api/add_employee.php", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(this.employee)
+          body: formData
         });
         const data = await res.json();
         this.message = data.message;
 
         if (data.success) {
           // ✅ เคลียร์ข้อมูลใน textbox หลังบันทึกสำเร็จ
-          this.employee = { firstName: "", lastName: "", phone: "", username: "", password: "" };
+          this.employee = { firstName: "", lastName: "", address: "", phone: "", username: "", password: "" };
+          this.imageFile = null;
+          this.imagePreview = "";
+          this.$el.querySelector('input[type="file"]').value = "";
         }
 
       } catch (err) {
@@ -67,3 +92,7 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.employee-preview { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; }
+</style>
